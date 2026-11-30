@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/oskar-albers/notch-limits/releases/latest">Download</a>
+  <a href="#install">Download</a>
   · <a href="#quick-start">Quick start</a>
   · <a href="#providers">Providers</a>
   · <a href="#build-from-source">Build from source</a>
@@ -28,9 +28,9 @@
 
 ## Install
 
-Download the Apple Silicon ZIP from [GitHub Releases](https://github.com/oskar-albers/notch-limits/releases/latest), unzip it, and move **Notch Limits.app** into **Applications**. Open the app from Finder. It runs beside the notch and doesn’t add a Dock icon.
+[Download the Apple Silicon DMG](https://github.com/oskar-albers/notch-limits/releases/download/v1.0.0/Notch-Limits-1.0.0-macOS-arm64.dmg), open it, and drag **Notch Limits.app** into **Applications**. Open the app from Finder. It runs beside the notch and doesn’t add a Dock icon. A ZIP is also available on [GitHub Releases](https://github.com/oskar-albers/notch-limits/releases/latest).
 
-The ZIP is ad hoc signed and isn’t Apple-notarized. macOS may block the downloaded app. [Build from source](#build-from-source) gives you a locally built copy. The project targets macOS 12 or later, and the downloadable build is for Apple Silicon.
+The app is ad hoc signed and isn’t Apple-notarized. macOS may block the downloaded app. [Build from source](#build-from-source) gives you a locally built copy. The project targets macOS 12 or later, and the downloadable build is for Apple Silicon.
 
 You’ll also need the provider CLIs and sign-ins for the quotas you want to see. The app includes its own quota helper and runs without a separate Monocode installation.
 
