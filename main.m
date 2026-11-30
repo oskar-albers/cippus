@@ -448,7 +448,7 @@ static void StyleSurface(NSView *view, NSColor *color, CGFloat radius) {
     view.layer.cornerRadius = radius;
 }
 
-@interface NotchLimits : NSObject <NSApplicationDelegate>
+@interface Cippus : NSObject <NSApplicationDelegate>
 @property NSArray<NSPanel *> *panels;
 @property NSPanel *notchBackground;
 @property NSMutableDictionary<NSString *, NSArray<QuotaLabel *> *> *labels;
@@ -493,7 +493,7 @@ static void StyleSurface(NSView *view, NSColor *color, CGFloat radius) {
 - (void)refresh:(id)sender;
 @end
 
-@implementation NotchLimits
+@implementation Cippus
 
 - (BOOL)isProviderShown:(NSDictionary *)provider {
     NSString *identifier = provider[@"id"];
@@ -510,7 +510,7 @@ static void StyleSurface(NSView *view, NSColor *color, CGFloat radius) {
 
 - (NSStackView *)group:(NSString *)provider name:(NSString *)name periods:(NSArray<NSString *> *)periods {
     ProviderLogoButton *logo = [ProviderLogoButton new];
-    __weak NotchLimits *app = self;
+    __weak Cippus *app = self;
     logo.dragStateChanged = ^(BOOL dragging) { [app setProviderDragging:dragging]; };
     logo.target = self;
     logo.action = @selector(showDetails:);
@@ -625,7 +625,7 @@ static void StyleSurface(NSView *view, NSColor *color, CGFloat radius) {
     NSMenu *menu = [NSMenu new];
     [menu addItemWithTitle:@"Settings…" action:@selector(showSettings:) keyEquivalent:@""].target = self;
     [menu addItemWithTitle:@"Refresh Limits" action:@selector(refresh:) keyEquivalent:@""].target = self;
-    [menu addItemWithTitle:@"Quit Notch Limits" action:@selector(quit:) keyEquivalent:@""].target = self;
+    [menu addItemWithTitle:@"Quit Cippus" action:@selector(quit:) keyEquivalent:@""].target = self;
     return menu;
 }
 
@@ -679,7 +679,7 @@ static void StyleSurface(NSView *view, NSColor *color, CGFloat radius) {
     self.panels = @[[self panelWithRows:leftRows onLeft:YES], [self panelWithRows:rightRows onLeft:NO]];
     self.panels.firstObject.alphaValue = left.count ? 1 : 0;
     self.panels.lastObject.alphaValue = right.count ? 1 : 0;
-    __weak NotchLimits *app = self;
+    __weak Cippus *app = self;
     for (NSUInteger index = 0; index < self.panels.count; index++) {
         NSString *side = index == 0 ? @"left" : @"right";
         ProviderDropView *drop = (ProviderDropView *)self.panels[index].contentView;
@@ -1096,7 +1096,7 @@ static void StyleSurface(NSView *view, NSColor *color, CGFloat radius) {
 }
 
 - (void)watchNotchPointer {
-    __weak NotchLimits *app = self;
+    __weak Cippus *app = self;
     self.globalMouseMonitor = [NSEvent addGlobalMonitorForEventsMatchingMask:NSEventMaskMouseMoved
         handler:^(NSEvent *event) { [app pointerMoved:NSEvent.mouseLocation]; }];
     self.localMouseMonitor = [NSEvent addLocalMonitorForEventsMatchingMask:NSEventMaskMouseMoved
@@ -1217,7 +1217,7 @@ static void StyleSurface(NSView *view, NSColor *color, CGFloat radius) {
         self.settingsPanel = [[NotchSettingsPanel alloc] initWithContentRect:bounds
             styleMask:NSWindowStyleMaskBorderless | NSWindowStyleMaskNonactivatingPanel
             backing:NSBackingStoreBuffered defer:NO];
-        self.settingsPanel.title = @"Notch Limits Settings";
+        self.settingsPanel.title = @"Cippus Settings";
         self.settingsPanel.releasedWhenClosed = NO;
         self.settingsPanel.hidesOnDeactivate = NO;
         self.settingsPanel.opaque = NO;
@@ -1227,7 +1227,7 @@ static void StyleSurface(NSView *view, NSColor *color, CGFloat radius) {
         self.settingsPanel.appearance = [NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];
         self.settingsPanel.collectionBehavior = NSWindowCollectionBehaviorCanJoinAllSpaces |
             NSWindowCollectionBehaviorStationary | NSWindowCollectionBehaviorIgnoresCycle;
-        __weak NotchLimits *app = self;
+        __weak Cippus *app = self;
         self.settingsPanel.dismissAction = ^{ [app dismissSettings:nil]; };
 
         NSView *host = self.settingsPanel.contentView;
@@ -1465,7 +1465,7 @@ static void StyleSurface(NSView *view, NSColor *color, CGFloat radius) {
 
     NSAlert *confirm = [NSAlert new];
     confirm.messageText = @"Add custom provider?";
-    confirm.informativeText = [@"Only add an executable you trust. Notch Limits will run:\n" stringByAppendingString:path];
+    confirm.informativeText = [@"Only add an executable you trust. Cippus will run:\n" stringByAppendingString:path];
     confirm.accessoryView = form;
     [confirm addButtonWithTitle:@"Add Provider"];
     [confirm addButtonWithTitle:@"Cancel"];
@@ -1508,7 +1508,7 @@ static void StyleSurface(NSView *view, NSColor *color, CGFloat radius) {
 int main(void) {
     @autoreleasepool {
         NSApplication *app = NSApplication.sharedApplication;
-        NotchLimits *delegate = [NotchLimits new];
+        Cippus *delegate = [Cippus new];
         [app setActivationPolicy:NSApplicationActivationPolicyAccessory];
         app.delegate = delegate;
         [app run];

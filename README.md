@@ -1,24 +1,26 @@
 <p align="center">
-  <img src="assets/logo.png" width="112" height="112" alt="Notch Limits logo">
+  <img src="assets/logo.png" width="112" height="112" alt="Cippus logo">
 </p>
 
-<h1 align="center">Notch Limits</h1>
+<h1 align="center">Cippus</h1>
 
-<p align="center">Your coding quotas, right beside the MacBook notch.</p>
+<p align="center">Coding quotas at a glance.</p>
 
 <p align="center">
-  <a href="https://github.com/oskar-albers/notch-limits/releases/download/v1.0.1/Notch-Limits-1.0.1-macOS-arm64.dmg"><strong>Download for Apple Silicon</strong></a>
+  <a href="https://github.com/oskar-albers/cippus/releases/download/v1.0.2/Cippus-1.0.2-macOS-arm64.dmg"><strong>Download for Apple Silicon</strong></a>
   · <a href="#providers">Providers</a>
   · <a href="#build-from-source">Build from source</a>
 </p>
 
 <p align="center">
-  <img src="assets/notch-strip.png" width="520" alt="Notch Limits with Antigravity and Claude Code on the left and Codex on the right">
+  <img src="assets/notch-strip.png" width="520" alt="Cippus with Antigravity and Claude Code on the left and Codex on the right">
 </p>
 
 ## Install
 
-Open the DMG and drag **Notch Limits.app** into **Applications**. The app targets macOS 12 or later. The download is ad hoc signed, so macOS may block it. You can also [build it locally](#build-from-source) or get the ZIP and checksums from [Releases](https://github.com/oskar-albers/notch-limits/releases/latest).
+Open the DMG and drag **Cippus.app** into **Applications**. The app targets macOS 12 or later. The download is ad hoc signed, so macOS may block it. You can also [build it locally](#build-from-source) or get the ZIP and checksums from [Releases](https://github.com/oskar-albers/cippus/releases/latest).
+
+Upgrading from Notch Limits? Quit the old app before opening Cippus. Cippus uses the same preferences.
 
 ## Use it
 
@@ -44,7 +46,7 @@ Install Xcode Command Line Tools, stable Rust, and `librsvg` (`brew install libr
 
 ```sh
 ./build.sh
-open 'build/Notch Limits.app'
+open 'build/Cippus.app'
 ./build.sh --test
 ```
 
