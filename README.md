@@ -22,8 +22,8 @@
 </p>
 
 <p align="center">
-  <img src="assets/notch-preview.png" width="520" alt="Notch Limits beside the camera notch, with a Claude Code popover showing two quota windows and their reset times">
-  <br><sub>App preview with sample quotas.</sub>
+  <img src="assets/notch-preview.png" width="520" alt="Notch Limits showing Antigravity, Claude Code, and Codex beside the MacBook notch">
+  <br><sub>Notch Limits running on macOS.</sub>
 </p>
 
 ## Install
