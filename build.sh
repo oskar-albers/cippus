@@ -45,7 +45,8 @@ install -m 755 "$target/release/examples/provider_limits" "$macos/provider-limit
 for provider in antigravity claude codex opencode devin pi omp cursor grok fx hermes; do
   rsvg-convert -w 42 -h 42 "$monocode_dir/src/assets/providers/$provider.svg" -o "$resources/$provider.png"
 done
-cp "$helper/MONOCODE-LICENSE" "$helper/ORCA-LICENSE" "$resources/"
+cp "$source_dir/LICENSE" "$helper/MONOCODE-LICENSE" "$helper/ORCA-LICENSE" "$resources/"
+cp "$source_dir/assets/NotchLimits.icns" "$resources/"
 cat > "$app/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "https://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -55,7 +56,8 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
   <key>CFBundleExecutable</key><string>NotchLimits</string>
   <key>CFBundleIdentifier</key><string>local.oskar.notchlimits</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>1.0</string>
+  <key>CFBundleShortVersionString</key><string>1.0.0</string>
+  <key>CFBundleIconFile</key><string>NotchLimits.icns</string>
   <key>CFBundleVersion</key><string>1</string>
   <key>LSMinimumSystemVersion</key><string>12.0</string>
   <key>LSUIElement</key><true/>
