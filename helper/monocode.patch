@@ -1,0 +1,153 @@
+diff --git a/crates/monocode-core/src/accounts/login.rs b/crates/monocode-core/src/accounts/login.rs
+index 73b07416..9d6bafc5 100644
+--- a/crates/monocode-core/src/accounts/login.rs
++++ b/crates/monocode-core/src/accounts/login.rs
+@@ -132,15 +132,31 @@ pub(crate) fn cli_output(kind: Kind, args: &[&str], profile: &Profile) -> Result
+     let mut command = Command::new(binary);
+     crate::scm::shell::apply_gui_env(&mut command);
+     profile.apply(kind, &mut command)?;
++    command.args(args);
++    capture_cli_output(command, Some((kind, profile)))
++}
++
++pub(crate) fn named_cli_output(name: &str, args: &[&str]) -> Result<String, String> {
++    let path =
++        crate::scm::resolve_gui_binary(name).ok_or_else(|| format!("{name} CLI not found"))?;
++    let mut command = Command::new(path);
++    crate::scm::shell::apply_gui_env(&mut command);
++    command.args(args).current_dir(std::env::temp_dir());
++    capture_cli_output(command, None)
++}
++
++fn capture_cli_output(
++    mut command: Command,
++    account: Option<(Kind, &Profile)>,
++) -> Result<String, String> {
+     command
+-        .args(args)
+         .stdin(Stdio::null())
+         .stdout(Stdio::piped())
+         .stderr(Stdio::null());
+     process::isolate(&mut command);
+     let mut child = command.spawn().map_err(|e| e.to_string())?;
+     let _registration = process::register(child.id());
+-    let _account_process = super::track(child.id(), kind, profile);
++    let _account_process = account.map(|(kind, profile)| super::track(child.id(), kind, profile));
+     let output = child.stdout.take().unwrap();
+     let (tx, rx) = mpsc::sync_channel(1);
+     let reader = thread::spawn(move || {
+diff --git a/crates/monocode-core/src/usage.rs b/crates/monocode-core/src/usage.rs
+index 03c969a7..646acb8a 100644
+--- a/crates/monocode-core/src/usage.rs
++++ b/crates/monocode-core/src/usage.rs
+@@ -1,5 +1,8 @@
+ //! Subscription usage, ported from rateLimits.ts and src-tauri/rate_limits.rs.
+ //! Blocking probes belong on a worker. Credentials are read only, never rotated.
++mod antigravity;
++mod companion;
++pub use companion::{fetch_extra_usage, read_omp_usage};
+ pub(crate) mod claude;
+ mod devin;
+ mod opencode;
+@@ -43,6 +46,8 @@ impl Window {
+ #[derive(Clone, Debug, Default, serde::Serialize, serde::Deserialize)]
+ pub struct Snapshot {
+     pub windows: Vec<Window>,
++    #[serde(default, skip_serializing_if = "Vec::is_empty")]
++    pub window_groups: Vec<String>,
+     pub updated_at: i64,
+     #[serde(default)]
+     pub reset_credits: Option<ResetCredits>,
+@@ -126,13 +131,21 @@ impl FetchError {
+ }
+ 
+ pub fn fetch(kind: Kind) -> Result<Snapshot, FetchError> {
+-    fetch_for(kind, &Default::default(), None)
++    let model = if kind == Kind::Pi {
++        pi::selected_subscription()
++    } else {
++        None
++    };
++    fetch_for(kind, &Default::default(), model)
+ }
+ pub fn fetch_for(
+     kind: Kind,
+     profile: &crate::accounts::Profile,
+     model: Option<&str>,
+ ) -> Result<Snapshot, FetchError> {
++    if kind == Kind::Antigravity {
++        return antigravity::fetch();
++    }
+     if kind == Kind::Devin {
+         return fetch_devin();
+     }
+@@ -277,7 +290,7 @@ fn fetch_pi(model: Option<&str>) -> Result<Snapshot, FetchError> {
+         pi::PiUsageProvider::OpenaiCodex
+     } else {
+         return Err(FetchError::unavailable(
+-            "Subscription usage is unavailable for this Pi model",
++            "Select an Anthropic or Codex subscription in Pi to see its quota.",
+         ));
+     };
+     match pi::fetch_pi_usage(billing) {
+diff --git a/crates/monocode-core/src/usage/claude.rs b/crates/monocode-core/src/usage/claude.rs
+index e9a5e5d6..905d5315 100644
+--- a/crates/monocode-core/src/usage/claude.rs
++++ b/crates/monocode-core/src/usage/claude.rs
+@@ -36,6 +36,20 @@ pub(super) fn fetch_for(profile: &crate::accounts::Profile) -> Result<Snapshot,
+             ureq::Error::Status(403, _) => {
+                 FetchError::unavailable("Claude usage is unavailable for this account.")
+             }
++            ureq::Error::Status(429, response) => {
++                let seconds = response
++                    .header("Retry-After")
++                    .and_then(|value| {
++                        value.trim().parse::<u64>().ok().or_else(|| {
++                            let at = chrono::DateTime::parse_from_rfc2822(value).ok()?;
++                            Some(at.timestamp().saturating_sub(now_ms() / 1000).max(0) as u64)
++                        })
++                    })
++                    .unwrap_or(0);
++                FetchError::failed(format!(
++                    "Claude quota rate limited; retry after {seconds} seconds"
++                ))
++            }
+             ureq::Error::Status(status, _) => {
+                 FetchError::failed(format!("Claude usage request failed ({status})."))
+             }
+diff --git a/crates/monocode-core/src/usage/pi.rs b/crates/monocode-core/src/usage/pi.rs
+index bc3034e3..ac984d74 100644
+--- a/crates/monocode-core/src/usage/pi.rs
++++ b/crates/monocode-core/src/usage/pi.rs
+@@ -69,6 +69,31 @@ pub(super) fn fetch_pi_usage(provider: PiUsageProvider) -> PiUsageResult {
+     })
+ }
+ 
++pub(super) fn selected_subscription() -> Option<&'static str> {
++    let dir = agent_dir(
++        std::env::var_os("PI_CODING_AGENT_DIR"),
++        crate::accounts::home().map(|p| p.to_string_lossy().into_owned()),
++    )?;
++    if let Some(settings) = read_json(&dir.join("settings.json")).ok().flatten() {
++        if let Some(provider) = settings["defaultProvider"].as_str() {
++            return match provider {
++                "anthropic" => Some("anthropic/"),
++                "openai-codex" => Some("openai-codex/"),
++                _ => None,
++            };
++        }
++    }
++    let authorized = |provider| credential(&dir, provider).is_ok();
++    match (
++        authorized(PiUsageProvider::Anthropic),
++        authorized(PiUsageProvider::OpenaiCodex),
++    ) {
++        (true, false) => Some("anthropic/"),
++        (false, true) => Some("openai-codex/"),
++        _ => None,
++    }
++}
++
+ fn agent_dir(override_dir: Option<std::ffi::OsString>, home: Option<String>) -> Option<PathBuf> {
+     if let Some(value) = override_dir.filter(|v| !v.is_empty()) {
+         let path = PathBuf::from(value);
