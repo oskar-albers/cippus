@@ -357,10 +357,31 @@ static NSTextField *DetailLabel(NSString *text, CGFloat size, NSFontWeight weigh
 
 @interface RefreshButton : NSButton
 @property NSImage *restingImage;
-@property NSImageView *spinningGlyph;
+@property NSView *spinningGlyph;
 @end
 @implementation RefreshButton
 @end
+
+static NSBitmapImageRep *RefreshGlyphBitmap(NSImage *image, NSColor *tint) {
+    NSBitmapImageRep *bitmap = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:NULL
+        pixelsWide:36 pixelsHigh:36 bitsPerSample:8 samplesPerPixel:4 hasAlpha:YES isPlanar:NO
+        colorSpaceName:NSDeviceRGBColorSpace bytesPerRow:0 bitsPerPixel:0];
+    NSSize size = image.size;
+    if (!bitmap || size.width <= 0 || size.height <= 0) return nil;
+    [NSGraphicsContext saveGraphicsState];
+    NSGraphicsContext.currentContext = [NSGraphicsContext graphicsContextWithBitmapImageRep:bitmap];
+    NSRect canvas = NSMakeRect(0, 0, 36, 36);
+    [NSColor.clearColor setFill];
+    NSRectFillUsingOperation(canvas, NSCompositingOperationCopy);
+    CGFloat scale = MIN(28 / size.width, 28 / size.height);
+    size.width *= scale;
+    size.height *= scale;
+    [image drawInRect:NSMakeRect((36 - size.width) / 2, (36 - size.height) / 2, size.width, size.height)];
+    [tint setFill];
+    NSRectFillUsingOperation(canvas, NSCompositingOperationSourceAtop);
+    [NSGraphicsContext restoreGraphicsState];
+    return bitmap;
+}
 
 static void SetRefreshSpinning(RefreshButton *button, BOOL spinning) {
     if (!button) return;
@@ -375,22 +396,31 @@ static void SetRefreshSpinning(RefreshButton *button, BOOL spinning) {
         return;
     }
     if (button.spinningGlyph) return;
+    NSBitmapImageRep *bitmap = RefreshGlyphBitmap(button.image, button.contentTintColor ?: NSColor.labelColor);
+    if (!bitmap) return;
     button.restingImage = button.image;
-    NSImageView *glyph = [[NSImageView alloc] initWithFrame:NSMakeRect(
-        NSMidX(button.bounds) - 8, NSMidY(button.bounds) - 8, 16, 16)];
-    glyph.image = button.image;
-    glyph.imageScaling = NSImageScaleProportionallyDown;
-    glyph.contentTintColor = button.contentTintColor;
-    glyph.wantsLayer = YES;
+    NSView *host = [[NSView alloc] initWithFrame:NSMakeRect(
+        NSMidX(button.bounds) - 9, NSMidY(button.bounds) - 9, 18, 18)];
+    host.wantsLayer = YES;
     button.image = nil;
-    [button addSubview:glyph];
-    button.spinningGlyph = glyph;
+    [button addSubview:host];
+    button.spinningGlyph = host;
+
+    // Animate a layer we own. AppKit can use a different anchor for its view backing layers.
+    CALayer *glyph = [CALayer layer];
+    glyph.contents = (__bridge id)bitmap.CGImage;
+    glyph.contentsScale = 2;
+    glyph.bounds = CGRectMake(0, 0, 18, 18);
+    glyph.anchorPoint = CGPointMake(0.5, 0.5);
+    glyph.position = CGPointMake(NSMidX(host.bounds), NSMidY(host.bounds));
+    [host.layer addSublayer:glyph];
+
     CABasicAnimation *rotation = [CABasicAnimation animationWithKeyPath:@"transform.rotation.z"];
     rotation.fromValue = @0;
     rotation.toValue = @(-2 * M_PI);
     rotation.duration = 0.8;
     rotation.repeatCount = HUGE_VALF;
-    [glyph.layer addAnimation:rotation forKey:@"refreshSpin"];
+    [glyph addAnimation:rotation forKey:@"refreshSpin"];
 }
 
 static NSColor *ProviderTitleColor(NSString *identifier) {
@@ -686,6 +716,13 @@ static void StyleSurface(NSView *view, NSColor *color, CGFloat radius) {
     self.notchBackground.ignoresMouseEvents = YES;
     [self rebuildStrip];
     [self watchNotchPointer];
+    if (![defaults boolForKey:@"DidShowNotchSettingsHint"] && !NSIsEmptyRect(self.notchHoverZone)) {
+        self.lastPointer = NSEvent.mouseLocation;
+        [self openNotchMenu:nil];
+        self.leaveTimer = [NSTimer scheduledTimerWithTimeInterval:8 target:self
+            selector:@selector(closeNotchMenu:) userInfo:nil repeats:NO];
+        [defaults setBool:YES forKey:@"DidShowNotchSettingsHint"];
+    }
     [self refresh:nil];
     self.timer = [NSTimer scheduledTimerWithTimeInterval:60 target:self
         selector:@selector(refresh:) userInfo:nil repeats:YES];
@@ -939,7 +976,8 @@ static void StyleSurface(NSView *view, NSColor *color, CGFloat radius) {
             if ([provider isEqualToString:@"claude"] && self.claudeRetryAt.timeIntervalSinceNow > 0) {
                 [info addObject:[@"Rate limited. Retry " stringByAppendingString:[self formatDate:self.claudeRetryAt]]];
             }
-            label.toolTip = [info componentsJoinedByString:@" · "];
+            label.toolTip = [[info componentsJoinedByString:@" · "]
+                stringByAppendingString:@"\nRight-click for Settings"];
             label.alphaValue = stale && used ? 0.60 : 1;
             label.textColor = used.intValue >= 90 ? NSColor.systemRedColor
                 : used.intValue >= 80 ? NSColor.systemYellowColor : NSColor.whiteColor;
@@ -1104,11 +1142,12 @@ static void StyleSurface(NSView *view, NSColor *color, CGFloat radius) {
 
 - (void)openNotchMenu:(NSTimer *)timer {
     self.hoverTimer = nil;
-    if (!NSPointInRect(self.lastPointer, self.notchHoverZone) ||
+    if ((timer && !NSPointInRect(self.lastPointer, self.notchHoverZone)) ||
         self.settingsPanel.visible || self.details.shown || self.draggingProvider) return;
     if (!self.notchMenu) {
         ProviderButton *settings = [ProviderButton new];
         settings.title = @"Settings…";
+        settings.toolTip = @"Hover below the notch to find Settings again.";
         settings.target = self;
         settings.action = @selector(showSettings:);
         settings.font = [NSFont boldSystemFontOfSize:12];

@@ -7,7 +7,7 @@
 <p align="center">Your coding quotas, right beside the MacBook notch.</p>
 
 <p align="center">
-  <a href="https://github.com/oskar-albers/notch-limits/releases/download/v1.0.0/Notch-Limits-1.0.0-macOS-arm64.dmg"><strong>Download for Apple Silicon</strong></a>
+  <a href="https://github.com/oskar-albers/notch-limits/releases/download/v1.0.1/Notch-Limits-1.0.1-macOS-arm64.dmg"><strong>Download for Apple Silicon</strong></a>
   · <a href="#providers">Providers</a>
   · <a href="#build-from-source">Build from source</a>
 </p>
