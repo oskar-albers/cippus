@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <img src="assets/notch-preview.png" width="520" alt="Notch Limits showing Antigravity, Claude Code, and Codex beside the MacBook notch">
+  <img src="assets/notch-strip.png" width="520" alt="Notch Limits showing Antigravity, Claude Code, and Codex beside the MacBook notch">
   <br><sub>Notch Limits running on macOS.</sub>
 </p>
 
